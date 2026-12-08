@@ -1,0 +1,43 @@
+{
+  "description": "全局 catalog 锁已在权威 locks 快照中释放，但两个数据库的 DDL 事务缓存仍标记 global=unavailable，等待边指向已结束的旧 owner，导致 DDL 永久等待。所有状态均为模拟。",
+  "victim_policy": "lowest_priority_youngest",
+  "databases": [
+    {"database_id": "db_orders", "name": "orders"},
+    {"database_id": "db_billing", "name": "billing"}
+  ],
+  "relations": [
+    {"relation_id": "rel_orders", "database_id": "db_orders", "name": "orders"},
+    {"relation_id": "rel_invoices", "database_id": "db_billing", "name": "invoices"}
+  ],
+  "transactions": [
+    {"tx_id": "tx_maint_global", "database_id": "db_orders", "priority": 50, "started_seq": 0, "state": "committed"},
+    {"tx_id": "tx_ddl_orders", "database_id": "db_orders", "priority": 100, "started_seq": 10, "state": "active"},
+    {"tx_id": "tx_ddl_invoices", "database_id": "db_billing", "priority": 100, "started_seq": 11, "state": "active"}
+  ],
+  "locks": [],
+  "wait_edges": [
+    {
+      "edge_id": "wait-orders-global-ddl",
+      "waiter": "tx_ddl_orders",
+      "blocker": "tx_maint_global",
+      "target": "global",
+      "mode": "access_exclusive",
+      "kind": "wait",
+      "seq": 20
+    },
+    {
+      "edge_id": "wait-billing-global-ddl",
+      "waiter": "tx_ddl_invoices",
+      "blocker": "tx_maint_global",
+      "target": "global",
+      "mode": "access_exclusive",
+      "kind": "wait",
+      "seq": 21
+    }
+  ],
+  "cache_events": [
+    {"event_id": "cache-global-locked-orders", "tx_id": "tx_ddl_orders", "target": "global", "event_type": "cache_locked", "seq": 1},
+    {"event_id": "cache-global-locked-billing", "tx_id": "tx_ddl_invoices", "target": "global", "event_type": "cache_locked", "seq": 1},
+    {"event_id": "cache-orders-relation-ok", "tx_id": "tx_ddl_orders", "target": "relation:db_orders:rel_orders", "event_type": "cache_unlocked", "seq": 5}
+  ]
+}

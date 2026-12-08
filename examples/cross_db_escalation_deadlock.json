@@ -1,0 +1,40 @@
+{
+  "description": "跨 database 与 relation 层级的升级竞争死锁：tx_alpha 持有 db_alpha 关系 SHARE 并升级 EXCLUSIVE，被 tx_beta 的全局 SHARE 覆盖阻塞；tx_beta 请求 db_alpha 库级 EXCLUSIVE，又被 tx_alpha 的关系 SHARE 阻塞。所有状态均为模拟。",
+  "victim_policy": "lowest_priority_youngest",
+  "databases": [
+    {"database_id": "db_alpha", "name": "alpha"},
+    {"database_id": "db_beta", "name": "beta"}
+  ],
+  "relations": [
+    {"relation_id": "rel_alpha_catalog", "database_id": "db_alpha", "name": "alpha_catalog"},
+    {"relation_id": "rel_beta_catalog", "database_id": "db_beta", "name": "beta_catalog"}
+  ],
+  "transactions": [
+    {"tx_id": "tx_alpha", "database_id": "db_alpha", "priority": 100, "started_seq": 1, "state": "active"},
+    {"tx_id": "tx_beta", "database_id": "db_beta", "priority": 100, "started_seq": 2, "state": "active"}
+  ],
+  "locks": [
+    {"lock_id": "lock_alpha_rel_share", "target": "relation:db_alpha:rel_alpha_catalog", "mode": "share", "owner": "tx_alpha", "acquired_seq": 10},
+    {"lock_id": "lock_global_share", "target": "global", "mode": "share", "owner": "tx_beta", "acquired_seq": 11}
+  ],
+  "wait_edges": [
+    {
+      "edge_id": "escalate-alpha-relation",
+      "waiter": "tx_alpha",
+      "target": "relation:db_alpha:rel_alpha_catalog",
+      "mode": "exclusive",
+      "kind": "escalation",
+      "from_mode": "share",
+      "seq": 20
+    },
+    {
+      "edge_id": "request-beta-db-alpha",
+      "waiter": "tx_beta",
+      "target": "database:db_alpha",
+      "mode": "exclusive",
+      "kind": "wait",
+      "seq": 21
+    }
+  ],
+  "cache_events": []
+}

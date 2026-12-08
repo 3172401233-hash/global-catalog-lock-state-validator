@@ -1,0 +1,39 @@
+{
+  "description": "合法跨库等待：tx_global_owner 持有全局 ACCESS EXCLUSIVE catalog 锁，阻塞 db_alpha 与 db_beta 上的关系 DDL；等待链根为持锁事务，不构成死锁。所有状态均为模拟。",
+  "victim_policy": "lowest_priority_youngest",
+  "databases": [
+    {"database_id": "db_alpha", "name": "alpha"},
+    {"database_id": "db_beta", "name": "beta"}
+  ],
+  "relations": [
+    {"relation_id": "rel_alpha", "database_id": "db_alpha", "name": "alpha_table"},
+    {"relation_id": "rel_beta", "database_id": "db_beta", "name": "beta_table"}
+  ],
+  "transactions": [
+    {"tx_id": "tx_global_owner", "database_id": "db_alpha", "priority": 100, "started_seq": 1, "state": "active"},
+    {"tx_id": "tx_ddl_alpha", "database_id": "db_alpha", "priority": 100, "started_seq": 2, "state": "active"},
+    {"tx_id": "tx_ddl_beta", "database_id": "db_beta", "priority": 100, "started_seq": 3, "state": "active"}
+  ],
+  "locks": [
+    {"lock_id": "lock_global_access_exclusive", "target": "global", "mode": "access_exclusive", "owner": "tx_global_owner", "acquired_seq": 1}
+  ],
+  "wait_edges": [
+    {
+      "edge_id": "wait-alpha-relation-ddl",
+      "waiter": "tx_ddl_alpha",
+      "target": "relation:db_alpha:rel_alpha",
+      "mode": "access_exclusive",
+      "kind": "wait",
+      "seq": 10
+    },
+    {
+      "edge_id": "wait-beta-relation-ddl",
+      "waiter": "tx_ddl_beta",
+      "target": "relation:db_beta:rel_beta",
+      "mode": "access_exclusive",
+      "kind": "wait",
+      "seq": 11
+    }
+  ],
+  "cache_events": []
+}
